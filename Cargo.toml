@@ -1,0 +1,15 @@
+[workspace]
+members = [
+    "crates/rb65-core",
+    "crates/rb65-runner",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["Nick"]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+

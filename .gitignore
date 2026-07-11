@@ -1,0 +1,12 @@
+/target/
+/disk-images/*
+!/disk-images/.gitkeep
+/rom-images/*
+!/rom-images/.gitkeep
+*.bin
+*.img
+*.rom
+*.log
+.DS_Store
+.idea/
+.vscode/

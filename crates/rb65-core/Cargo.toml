@@ -1,0 +1,9 @@
+[package]
+name = "rb65-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+description = "Deterministic core library for the RB65 learning computer"
+
+[lints]
+workspace = true

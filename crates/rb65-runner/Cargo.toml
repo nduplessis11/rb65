@@ -1,0 +1,12 @@
+[package]
+name = "rb65-runner"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+description = "Headless and interactive runner for the RB65 emulator"
+
+[dependencies]
+rb65-core = { path = "../rb65-core" }
+
+[lints]
+workspace = true
