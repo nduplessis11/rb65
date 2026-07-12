@@ -1,14 +1,14 @@
 ---
 schema_version: 1
 project: RB65
-last_updated: 2026-07-11
-active_slice: S00
-active_lesson: docs/lessons/S00-foundation-and-local-verification.md
+last_updated: 2026-07-12
+active_slice: S02
+active_lesson: docs/lessons/S02-ram-rom-and-address-bus.md
 status: READY_FOR_STUDENT
 student: Nick
 implementation_language: Rust
 last_verified_command: ./scripts/verify.sh
-last_verified_result: PASS (2026-07-11)
+last_verified_result: PASS (2026-07-12)
 ---
 
 # Project State
@@ -17,35 +17,56 @@ This is the canonical current-state document for Nick, Claude, and Codex. Update
 
 ## Active slice
 
-**S00 — Foundation and local verification**
+**S02 — RAM, ROM, and address bus**
 
 Status: `READY_FOR_STUDENT`
 
-Current objective: verify the scaffold on Nick's machine, establish the first clean commit, and accept or revise the proposed architecture decisions before emulator implementation begins.
+Current objective: represent fixed RAM and ROM explicitly across a 16-bit address space, implement byte read/write with correct region decoding and a documented ROM-write / unmapped-region policy, and test both sides of every region boundary.
 
-Active lesson: [`S00-foundation-and-local-verification.md`](../lessons/S00-foundation-and-local-verification.md)
+Active lesson: [`S02-ram-rom-and-address-bus.md`](../lessons/S02-ram-rom-and-address-bus.md)
 
 ### Active acceptance evidence
 
-- [ ] `git status` shows the expected initial scaffold.
-- [x] `./scripts/verify.sh` passes on Nick's machine.
-- [ ] Nick can explain the teacher/source-editing boundary.
-- [x] ADR-0001 (Rust host) is accepted or revised.
-- [x] ADR-0002 (65C02-compatible baseline) is accepted or revised.
-- [ ] The initial commit hash is recorded below.
+- [ ] RAM round-trips all byte values.
+- [ ] ROM reads return image bytes and writes follow the documented policy.
+- [ ] The first/last address of every region is tested.
+- [ ] No device abstraction is invented beyond current evidence.
 
-### Evidence ledger
+## Completed slices
+
+### S01 — Deterministic machine heartbeat — COMPLETE (2026-07-12)
+
+- [x] The same initial state and step count always produce the same result.
+- [x] Core stepping does not read host time or sleep.
+- [x] Overflow behavior is deliberate and tested.
+- [x] Runner output demonstrates a requested deterministic step count.
 
 | Evidence | Result | Date | Notes |
 |---|---|---|---|
-| Scaffold generated | PASS | 2026-07-11 | Repository tree and ZIP created. |
-| Shell syntax checks | PASS | 2026-07-11 | `bash -n` is part of artifact validation. |
+| `./scripts/verify.sh` | PASS | 2026-07-12 | fmt + clippy clean; workspace 7 unit + 1 integration + 1 doctest green. |
+| Determinism test | PASS | 2026-07-12 | `two_machines_with_same_step_count_have_identical_steps`. |
+| Overflow (exceed) tests | PASS | 2026-07-12 | `reaching_ceiling_does_not_overflow`, `stepping_at_ceiling_saturates_and_latches`, `latch_persists_once_set`. |
+| Runner demo | PASS | 2026-07-12 | `cargo run -p rb65-runner` → `Steps: 100, Overflowed?: false`. |
+| Learning checkpoint | PASS | 2026-07-12 | Nick explained core-vs-adapter boundary and the determinism-violation failure mode. |
+
+### S00 — Foundation and local verification — COMPLETE (2026-07-11)
+
+- [x] `git status` shows the expected initial scaffold.
+- [x] `./scripts/verify.sh` passes on Nick's machine.
+- [x] Nick can explain the teacher/source-editing boundary.
+- [x] ADR-0001 (Rust host) accepted.
+- [x] ADR-0002 (65C02-compatible baseline) accepted.
+- [x] Initial commit hash recorded.
+
+| Evidence | Result | Date | Notes |
+|---|---|---|---|
 | Rust workspace verification | PASS | 2026-07-11 | `./scripts/verify.sh` green: fmt + clippy clean, `scaffold_exposes_project_identity` passed. cargo 1.95.0. |
-| Initial commit | NOT RECORDED | — | Add after local verification. |
+| Initial commit | RECORDED | 2026-07-11 | `0d99d74` — "Initial RB65 scaffold: workspace, docs, S00 baseline"; `git status --short` clean. |
+| Boundary checkpoint | PASS | 2026-07-11 | Nick: teacher may not edit `crates/`/`guest/`/`tools/` without explicit permission. |
 
 ## Exact next action
 
-Initialize the git repository and create the initial scaffold commit, then record its hash in the evidence ledger. Remaining S00 checkpoint: Nick states, in his own words, when an AI teacher may edit implementation files.
+Begin S02. First: decide and document the memory map (RAM / ROM / reserved regions across the 16-bit address space) before any address-decode code is written. Then represent RAM and ROM explicitly in `crates/rb65-core` and test both sides of every region boundary.
 
 ## Blockers
 
@@ -60,15 +81,15 @@ None known. Rust toolchain availability on Nick's machine has not yet been verif
 
 ## Recently changed files
 
-Initial scaffold only. No emulator implementation exists yet.
+S01 (uncommitted): `crates/rb65-core/src/machine/mod.rs` — `Machine` struct, `step`, accessors, exceed-overflow latch, `///` doc + doctest, 7 unit tests. `crates/rb65-runner/src/main.rs` — deterministic step-count demo. Ready to commit as the S01 baseline.
 
 ## Slice board
 
 | ID | Vertical slice | Status | Exit direction |
 |---|---|---|---|
-| S00 | Foundation and local verification | READY | Verify toolchain and accept/revise proposed ADRs. |
-| S01 | Deterministic machine heartbeat | NOT_STARTED | Create a machine loop with deterministic step accounting. |
-| S02 | RAM, ROM, and address bus | NOT_STARTED | Model address decoding and read/write invariants. |
+| S00 | Foundation and local verification | COMPLETE | Toolchain verified; ADR-0001/0002 accepted; baseline commit 0d99d74. |
+| S01 | Deterministic machine heartbeat | COMPLETE | Deterministic step counter with exceed-overflow latch; runner demo + gate green. |
+| S02 | RAM, ROM, and address bus | READY | Model address decoding and read/write invariants. |
 | S03 | Reset vector to one UART byte | NOT_STARTED | Execute a minimal ROM through emulated CPU and serial hardware. |
 | S04 | ROM banner loop | NOT_STARTED | Add indexed load and branch behavior to print a string. |
 | S05 | Stack and subroutines | NOT_STARTED | Use JSR/RTS and a reusable ROM print routine. |

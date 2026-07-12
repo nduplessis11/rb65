@@ -1,8 +1,17 @@
 #![forbid(unsafe_code)]
 
+use rb65_core::machine::Machine;
+
 fn main() {
+    const N: u64 = 100;
+    let mut machine = Machine::new();
+    for _ in 0..N {
+        machine.step();
+    }
+
     println!(
-        "{} scaffold ready. Open docs/teacher/PROJECT_STATE.md to begin S00.",
-        rb65_core::PROJECT_NAME
+        "Steps: {}, Overflowed?: {}",
+        machine.steps(),
+        machine.overflowed()
     );
 }
