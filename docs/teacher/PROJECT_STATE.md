@@ -2,8 +2,8 @@
 schema_version: 1
 project: RB65
 last_updated: 2026-07-12
-active_slice: S02
-active_lesson: docs/lessons/S02-ram-rom-and-address-bus.md
+active_slice: S03
+active_lesson: docs/lessons/S03-reset-vector-to-one-uart-byte.md
 status: READY_FOR_STUDENT
 student: Nick
 implementation_language: Rust
@@ -17,22 +17,37 @@ This is the canonical current-state document for Nick, Claude, and Codex. Update
 
 ## Active slice
 
-**S02 — RAM, ROM, and address bus**
+**S03 — Reset vector to one UART byte**
 
 Status: `READY_FOR_STUDENT`
 
-Current objective: represent fixed RAM and ROM explicitly across a 16-bit address space, implement byte read/write with correct region decoding and a documented ROM-write / unmapped-region policy, and test both sides of every region boundary.
+Current objective: define CPU reset state, implement only the opcodes a one-byte ROM needs, map a serial data register in MMIO, capture transmitted bytes in a deterministic device buffer, and have the runner present the captured byte.
 
-Active lesson: [`S02-ram-rom-and-address-bus.md`](../lessons/S02-ram-rom-and-address-bus.md)
+Active lesson: [`S03-reset-vector-to-one-uart-byte.md`](../lessons/S03-reset-vector-to-one-uart-byte.md)
 
 ### Active acceptance evidence
 
-- [ ] RAM round-trips all byte values.
-- [ ] ROM reads return image bytes and writes follow the documented policy.
-- [ ] The first/last address of every region is tested.
-- [ ] No device abstraction is invented beyond current evidence.
+- [ ] Reset reads the vector from the documented addresses.
+- [ ] The ROM reaches UART through normal bus writes.
+- [ ] Unknown opcode behavior is explicit.
+- [ ] The core stores bytes; host presentation is a separate concern.
 
 ## Completed slices
+
+### S02 — RAM, ROM, and address bus — COMPLETE (2026-07-12)
+
+- [x] RAM round-trips all byte values.
+- [x] ROM reads return image bytes and writes follow the documented policy.
+- [x] The first/last address of every region is tested.
+- [x] No device abstraction is invented beyond current evidence.
+
+| Evidence | Result | Date | Notes |
+|---|---|---|---|
+| `./scripts/verify.sh` | PASS | 2026-07-12 | fmt + clippy clean; workspace tests green (bus boundary + all-values round-trip + image-load tests). |
+| Address decode | PASS | 2026-07-12 | `Bus` decodes RAM `0x0000–0x7FFF` / ROM `0x8000–0xFFFF`; tested at `0x0000/0x7FFF/0x8000/0xFFFF`. |
+| ROM immutability | PASS | 2026-07-12 | ROM writes silently discarded (ADR-0004); verified by tests + runner diagnostic. |
+| Runner diagnostic | PASS | 2026-07-12 | `cargo run -p rb65-runner` shows RAM round-trip 67, ROM read `0xEA`, ROM write refused (`0xEA` after). |
+| Learning checkpoint | PASS | 2026-07-12 | Nick explained boundary-value analysis + equivalence partitioning (uniform decode → test the seams). |
 
 ### S01 — Deterministic machine heartbeat — COMPLETE (2026-07-12)
 
@@ -66,7 +81,7 @@ Active lesson: [`S02-ram-rom-and-address-bus.md`](../lessons/S02-ram-rom-and-add
 
 ## Exact next action
 
-Begin S02. First: decide and document the memory map (RAM / ROM / reserved regions across the 16-bit address space) before any address-decode code is written. Then represent RAM and ROM explicitly in `crates/rb65-core` and test both sides of every region boundary.
+Begin S03. First: decide where the UART serial data register is mapped (an MMIO address) and how it fits ADR-0004's fully-mapped layout — this reopens the reserved/MMIO question deferred in S02. Then define CPU reset state and the minimal opcode subset the one-byte ROM needs.
 
 ## Blockers
 
@@ -76,12 +91,12 @@ None known. Rust toolchain availability on Nick's machine has not yet been verif
 
 - ADR-0001 (Rust host) accepted 2026-07-11.
 - ADR-0002 (65C02-compatible baseline) accepted 2026-07-11.
-- Still open (S02): accept or revise the proposed memory map before address-bus code is written.
-- Still open (S03): decide whether guest firmware begins in 65C02 assembly or a tiny temporary byte-array ROM builder.
+- ADR-0004 (initial memory map: RAM `0x0000–0x7FFF`, ROM `0x8000–0xFFFF`, silent-ignore ROM writes, fully mapped) accepted 2026-07-12.
+- Still open (S03): decide whether guest firmware begins in 65C02 assembly or a tiny temporary byte-array ROM builder. Nick's stated intent: 6502 assembly + BASIC as guest languages.
 
 ## Recently changed files
 
-S01 (uncommitted): `crates/rb65-core/src/machine/mod.rs` — `Machine` struct, `step`, accessors, exceed-overflow latch, `///` doc + doctest, 7 unit tests. `crates/rb65-runner/src/main.rs` — deterministic step-count demo. Ready to commit as the S01 baseline.
+S02 (branch `slice/S02-ram-rom-and-address-bus`): `crates/rb65-core/src/bus/mod.rs` — `Bus` with `ROM_BASE`-driven RAM/ROM decode, `read`/`write`, silent-ignore ROM writes, boundary + all-values round-trip + image-load tests. `crates/rb65-runner/src/main.rs` — bus diagnostic. `docs/decisions/ADR-0004-initial-memory-map.md` — new. Commit on the S02 branch, then merge to `master`.
 
 ## Slice board
 
@@ -89,8 +104,8 @@ S01 (uncommitted): `crates/rb65-core/src/machine/mod.rs` — `Machine` struct, `
 |---|---|---|---|
 | S00 | Foundation and local verification | COMPLETE | Toolchain verified; ADR-0001/0002 accepted; baseline commit 0d99d74. |
 | S01 | Deterministic machine heartbeat | COMPLETE | Deterministic step counter with exceed-overflow latch; runner demo + gate green. |
-| S02 | RAM, ROM, and address bus | READY | Model address decoding and read/write invariants. |
-| S03 | Reset vector to one UART byte | NOT_STARTED | Execute a minimal ROM through emulated CPU and serial hardware. |
+| S02 | RAM, ROM, and address bus | COMPLETE | `Bus` with RAM/ROM decode, silent-ignore ROM writes (ADR-0004), boundary + round-trip tests, runner diagnostic. |
+| S03 | Reset vector to one UART byte | READY | Execute a minimal ROM through emulated CPU and serial hardware. |
 | S04 | ROM banner loop | NOT_STARTED | Add indexed load and branch behavior to print a string. |
 | S05 | Stack and subroutines | NOT_STARTED | Use JSR/RTS and a reusable ROM print routine. |
 | S06 | ALU and flags checksum demo | NOT_STARTED | Implement arithmetic/flags and run a visible checksum ROM. |

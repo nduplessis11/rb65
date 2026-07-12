@@ -43,3 +43,17 @@ This file is append-only. Use `SESSION_TEMPLATE.md` for new entries.
 - **Blockers:** None.
 - **Learning check:** PASS — Nick explained that host-facing concerns (I/O, graphics, filesystem, clock cadence) belong in adapters; leaking them into the core breaks the determinism invariant.
 - **Exact next action:** Begin S02 — decide and document the memory map, then represent RAM + ROM explicitly and test region boundaries.
+
+## 2026-07-12 — Claude (teacher) — S02 RAM, ROM, and address bus
+
+- **Objective:** Model a 16-bit address bus over fixed RAM and ROM with correct region decoding, a documented ROM-write policy, and boundary coverage.
+- **Nick implemented:** `Bus` struct (`ram`/`rom` arrays sized from `ROM_BASE`), `new`/`Default`, `read`/`write` with single-threshold decode, silent-ignore ROM writes; boundary tests at all four region edges, all-byte-values round-trip, ROM image-load test; `rb65-runner` bus diagnostic.
+- **Teacher covered:** memory-map constraints (zero/stack pages, vectors), ROM-write policy tradeoffs, clippy catching a real always-true decode bug, unsigned lower bounds / absurd comparisons, magic-number → named constant (associated vs module-level const scope), u16/usize typing and the `u16::MAX` boundary, a stale-observation bug in the diagnostic (`#[must_use]` connection), boundary-value analysis + equivalence partitioning.
+- **Files changed:** `crates/rb65-core/src/bus/mod.rs`, `crates/rb65-runner/src/main.rs`, `docs/decisions/ADR-0004-initial-memory-map.md`.
+- **Verification:** `./scripts/verify.sh` PASS — fmt + clippy clean, workspace tests green. `cargo run -p rb65-runner` shows RAM round-trip (67), ROM read (`0xEA`), ROM write refused (`0xEA` after).
+- **Demo/evidence:** Runner diagnostic proves RAM mutability, ROM immutability, and correct decode via real (re-read) observations.
+- **Decisions:** ADR-0004 accepted — RAM `0x0000–0x7FFF`, ROM `0x8000–0xFFFF`, silent-ignore ROM writes, fully mapped (no MMIO hole yet).
+- **Bugs or debt:** S02 work not yet committed/merged (branch `slice/S02-ram-rom-and-address-bus`). Minor: `new` param type still literal `[u8; 0x8000]`. Deferred MMIO addressing reopens the fully-mapped layout in S03.
+- **Blockers:** None.
+- **Learning check:** PASS — Nick explained boundary-value testing and why uniform decode logic makes boundary coverage sufficient (mid-region special cases would need their own tests).
+- **Exact next action:** Begin S03 — decide the UART MMIO address (reopening the reserved-region question), then define CPU reset state and the minimal opcode subset for the one-byte ROM.
