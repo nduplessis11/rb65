@@ -2,6 +2,8 @@
 
 Status: See `docs/teacher/PROJECT_STATE.md`.
 
+Lecture: [`S03 — From Reset Vector to One UART Byte`](../lectures/S03-reset-vector-to-one-uart-byte.md)
+
 ## Observable demo
 
 A ROM reset sequence executes through the emulated CPU and writes one visible byte through an emulated serial register.

@@ -1,8 +1,13 @@
 # ADR-0004: Initial Memory Map
 
-- Status: Accepted (Nick, 2026-07-12)
+- Status: Superseded by [ADR-0005](ADR-0005-frozen-memory-map-with-mmio.md) (2026-08-16)
 - Date: 2026-07-12
 - Deciders: Nick
+
+> Superseded. The revisit trigger recorded at the bottom of this record fired when S03
+> introduced MMIO. The RAM/ROM ranges below are no longer current — see
+> [ADR-0005](ADR-0005-frozen-memory-map-with-mmio.md). The ROM-write policy and the
+> deferral of debug trapping to S09 were carried forward unchanged.
 
 ## Context
 

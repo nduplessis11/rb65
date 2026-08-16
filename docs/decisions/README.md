@@ -17,3 +17,5 @@ Current records:
 - ADR-0001: Rust for the host emulator.
 - ADR-0002: 65C02-compatible version-one CPU baseline.
 - ADR-0003: AI teacher mode and source-edit boundary.
+- ADR-0004: Initial memory map. *(Superseded by ADR-0005.)*
+- ADR-0005: Frozen memory map with MMIO region.

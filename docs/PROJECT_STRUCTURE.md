@@ -21,6 +21,7 @@ rb65-retro-computer/
 ├── tools/                    Host image/build/inspection tools
 ├── docs/
 │   ├── lessons/              Student-facing vertical slices
+│   ├── lectures/             Conceptual teaching material for active lessons
 │   ├── teacher/              State, evidence, review, handoff
 │   ├── architecture/         Hardware contracts
 │   ├── specs/                On-disk and executable contracts

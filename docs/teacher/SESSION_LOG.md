@@ -57,3 +57,31 @@ This file is append-only. Use `SESSION_TEMPLATE.md` for new entries.
 - **Blockers:** None.
 - **Learning check:** PASS — Nick explained boundary-value testing and why uniform decode logic makes boundary coverage sufficient (mid-region special cases would need their own tests).
 - **Exact next action:** Begin S03 — decide the UART MMIO address (reopening the reserved-region question), then define CPU reset state and the minimal opcode subset for the one-byte ROM.
+
+## 2026-08-16 — Claude (teacher) — S03 memory map decision
+
+- **Objective:** Resolve the blocking S03 question — where the UART serial data register lives — and settle the conflict between accepted ADR-0004 and `MEMORY_MAP.md` Draft 0.1.
+- **Nick implemented:** No new code this session. Prior S03 work reviewed: `Serial` device (`transmit`/`transmitted` + 3 unit tests, commit `f4820a3`), built leaf-first and not yet wired to the bus.
+- **Teacher covered:** Why YAGNI applies to internal abstractions but not to published contracts — an address map binds firmware link addresses, ROM image size, `Bus::new`'s type, and every future device offset, so its change cost is at a global minimum while `guest/` is empty and rises monotonically. Options weighed: freeze the Draft 0.1 skeleton vs. minimal carve-out vs. decode-priority overlay; `$00` vs. open bus vs. fault for unmapped reads.
+- **Files changed:** `docs/decisions/ADR-0005-frozen-memory-map-with-mmio.md` (new), `docs/decisions/ADR-0004-initial-memory-map.md` (→ Superseded), `docs/decisions/README.md` (index), `docs/architecture/MEMORY_MAP.md` (Draft 0.1 → Frozen 1.0), `PROJECT_STATE.md`, this log.
+- **Verification:** `./scripts/verify.sh` PASS — fmt + clippy clean, workspace tests green including the 3 `Serial` tests. Working tree clean at `f4820a3` before doc edits.
+- **Demo/evidence:** No new observable demo. S03's demo still requires bus decode, CPU reset, and the runner.
+- **Decisions:** ADR-0005 accepted — RAM `$0000–$BFFF`, MMIO `$C000–$CFFF`, unmapped `$D000–$DFFF`, ROM `$E000–$FFFF`; serial data register at `$C500`; unmapped/reserved reads return `$00` and writes are discarded; devices receive page offsets, not raw addresses; region boundaries frozen. Supersedes ADR-0004, whose own revisit trigger fired.
+- **Bugs or debt:** `PROJECT_STATE.md` had drifted (said `READY_FOR_STUDENT` after S03 code landed) — corrected to `IN_PROGRESS` with a step-by-step progress table. Unmapped reads returning `$00` silently absorb a class of guest bug until S09 can trap them. Guest-firmware origin (assembly vs. byte array) still open; recommendation recorded for S03, decision due at S04.
+- **Blockers:** None.
+- **Learning check:** Not performed this session — S03's checkpoint (trace every state transition from reset to the host-visible byte) is not yet answerable, since reset and the CPU do not exist.
+- **Exact next action:** Nick reworks `crates/rb65-core/src/bus/mod.rs` to the ADR-0005 map, routes `$C500` writes into an owned `Serial` device by page offset, returns `$00` for unmapped reads, and adds boundary tests at the three new decode seams plus `$C500`.
+
+## 2026-08-16 — Codex (teacher) — S03 lecture
+
+- **Objective:** Create a student-facing lecture for the active S03 lesson and place it in an appropriate documentation path.
+- **Nick implemented:** No implementation changes this session.
+- **Teacher covered:** The complete reset-to-output data path; little-endian reset-vector assembly; a five-byte `LDA`/`STA` ROM example; fetch/decode/execute and PC advancement; explicit unknown-opcode behavior; MMIO page routing; deterministic serial capture versus host presentation; layered test responsibilities and common failure modes.
+- **Files changed:** `docs/lectures/S03-reset-vector-to-one-uart-byte.md` (new), `docs/lessons/S03-reset-vector-to-one-uart-byte.md` (lecture link), `docs/PROJECT_STRUCTURE.md` (lecture directory), `PROJECT_STATE.md`, this log.
+- **Verification:** `git diff --check` PASS. `./scripts/verify.sh` PASS — fmt + clippy clean; 20 core unit tests, 1 integration test, and 1 doctest passed.
+- **Demo/evidence:** Documentation-only work; no new S03 acceptance evidence and no acceptance checkbox changed.
+- **Decisions:** Lectures live in `docs/lectures/`; concise slice definitions and acceptance criteria remain in `docs/lessons/`.
+- **Bugs or debt:** None introduced. The lecture explicitly leaves the CPU error type and otherwise-unspecified reset register values as implementation/documentation decisions rather than inventing contracts.
+- **Blockers:** None.
+- **Learning check:** Deferred until Nick works through the lecture and implements enough of the path to narrate the state transitions.
+- **Exact next action:** Nick reworks `crates/rb65-core/src/bus/mod.rs` to the ADR-0005 map, routes `$C500` writes into an owned `Serial` device by page offset, returns `$00` for unmapped reads, and adds boundary tests at the three new decode seams plus `$C500`.

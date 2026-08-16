@@ -1,14 +1,14 @@
 ---
 schema_version: 1
 project: RB65
-last_updated: 2026-07-12
+last_updated: 2026-08-16
 active_slice: S03
 active_lesson: docs/lessons/S03-reset-vector-to-one-uart-byte.md
-status: READY_FOR_STUDENT
+status: IN_PROGRESS
 student: Nick
 implementation_language: Rust
 last_verified_command: ./scripts/verify.sh
-last_verified_result: PASS (2026-07-12)
+last_verified_result: PASS (2026-08-16)
 ---
 
 # Project State
@@ -19,11 +19,21 @@ This is the canonical current-state document for Nick, Claude, and Codex. Update
 
 **S03 — Reset vector to one UART byte**
 
-Status: `READY_FOR_STUDENT`
+Status: `IN_PROGRESS`
 
 Current objective: define CPU reset state, implement only the opcodes a one-byte ROM needs, map a serial data register in MMIO, capture transmitted bytes in a deterministic device buffer, and have the runner present the captured byte.
 
 Active lesson: [`S03-reset-vector-to-one-uart-byte.md`](../lessons/S03-reset-vector-to-one-uart-byte.md)
+
+### Implementation sequence progress
+
+| # | Step | Status |
+|---|---|---|
+| 1 | Define CPU reset state | NOT_STARTED — `cpu/mod.rs` is still a doc comment only |
+| 2 | Minimal opcode subset | NOT_STARTED |
+| 3 | Map a serial data register | NOT_STARTED — address decided (ADR-0005, `$C500`); `Bus` decode not yet changed |
+| 4 | Capture transmitted bytes deterministically | DONE (unwired) — `Serial` device + 3 tests, commit `f4820a3` |
+| 5 | Runner presents the captured byte | NOT_STARTED |
 
 ### Active acceptance evidence
 
@@ -31,6 +41,13 @@ Active lesson: [`S03-reset-vector-to-one-uart-byte.md`](../lessons/S03-reset-vec
 - [ ] The ROM reaches UART through normal bus writes.
 - [ ] Unknown opcode behavior is explicit.
 - [ ] The core stores bytes; host presentation is a separate concern.
+
+No acceptance criterion is met yet. Step 4's device exists but nothing constructs it and no bus address reaches it, so criterion 4 is not demonstrable end to end.
+
+| Evidence | Result | Date | Notes |
+|---|---|---|---|
+| `./scripts/verify.sh` | PASS | 2026-08-16 | fmt + clippy clean; workspace tests green including 3 new `Serial` unit tests. |
+| ADR-0005 accepted | RECORDED | 2026-08-16 | Memory map frozen; UART data register at `$C500`; supersedes ADR-0004. |
 
 ## Completed slices
 
@@ -81,22 +98,25 @@ Active lesson: [`S03-reset-vector-to-one-uart-byte.md`](../lessons/S03-reset-vec
 
 ## Exact next action
 
-Begin S03. First: decide where the UART serial data register is mapped (an MMIO address) and how it fits ADR-0004's fully-mapped layout — this reopens the reserved/MMIO question deferred in S02. Then define CPU reset state and the minimal opcode subset the one-byte ROM needs.
+Rework `crates/rb65-core/src/bus/mod.rs` to the ADR-0005 map: RAM `$0000–$BFFF`, MMIO `$C000–$CFFF`, unmapped `$D000–$DFFF`, ROM `$E000–$FFFF`. Route a write to `$C500` into an owned `Serial` device (passing the page offset, not the raw address), return `$00` for unmapped/not-yet-live reads (including `$C500`), and expose the device via a `bus.serial() -> &Serial` accessor. Cover the three new decode seams (`$BFFF/$C000`, `$CFFF/$D000`, `$DFFF/$E000`) plus `$C500` with boundary tests. Then define CPU reset state.
 
 ## Blockers
 
-None known. Rust toolchain availability on Nick's machine has not yet been verified.
+None known.
 
 ## Decisions awaiting Nick
 
 - ADR-0001 (Rust host) accepted 2026-07-11.
 - ADR-0002 (65C02-compatible baseline) accepted 2026-07-11.
-- ADR-0004 (initial memory map: RAM `0x0000–0x7FFF`, ROM `0x8000–0xFFFF`, silent-ignore ROM writes, fully mapped) accepted 2026-07-12.
-- Still open (S03): decide whether guest firmware begins in 65C02 assembly or a tiny temporary byte-array ROM builder. Nick's stated intent: 6502 assembly + BASIC as guest languages.
+- ADR-0004 (initial memory map: RAM `0x0000–0x7FFF`, ROM `0x8000–0xFFFF`, fully mapped) accepted 2026-07-12, **superseded by ADR-0005** 2026-08-16.
+- ADR-0005 (frozen memory map with MMIO region; RAM `$0000–$BFFF`, MMIO `$C000–$CFFF`, unmapped `$D000–$DFFF`, ROM `$E000–$FFFF`; serial data at `$C500`; unmapped reads return `$00`) accepted 2026-08-16.
+- Still open (S03): decide whether guest firmware begins in 65C02 assembly or a tiny temporary byte-array ROM builder. Nick's stated intent: 6502 assembly + BASIC as guest languages. Teacher recommendation: hand-assembled byte array for S03's ~5-byte ROM; revisit at S04 when a banner string and branches make hand-assembly painful.
 
 ## Recently changed files
 
-S02 (branch `slice/S02-ram-rom-and-address-bus`): `crates/rb65-core/src/bus/mod.rs` — `Bus` with `ROM_BASE`-driven RAM/ROM decode, `read`/`write`, silent-ignore ROM writes, boundary + all-values round-trip + image-load tests. `crates/rb65-runner/src/main.rs` — bus diagnostic. `docs/decisions/ADR-0004-initial-memory-map.md` — new. Commit on the S02 branch, then merge to `master`.
+S03 (branch `slice/S03-reset-vector-to-one-uart-byte`): `crates/rb65-core/src/devices/serial.rs` — `Serial` device with `transmit`/`transmitted` and 3 unit tests (commit `f4820a3`); not yet reachable from the bus. `docs/decisions/ADR-0005-frozen-memory-map-with-mmio.md` — new. `docs/decisions/ADR-0004-initial-memory-map.md` — status → Superseded. `docs/architecture/MEMORY_MAP.md` — Draft 0.1 → Frozen 1.0. `docs/lectures/S03-reset-vector-to-one-uart-byte.md` — conceptual lecture and worked execution trace; linked from the active lesson. `docs/PROJECT_STRUCTURE.md` — documents the new `docs/lectures/` path.
+
+S02 (branch `slice/S02-ram-rom-and-address-bus`, merged): `crates/rb65-core/src/bus/mod.rs` — `Bus` with `ROM_BASE`-driven RAM/ROM decode, silent-ignore ROM writes, boundary + all-values round-trip + image-load tests. `crates/rb65-runner/src/main.rs` — bus diagnostic. `docs/decisions/ADR-0004-initial-memory-map.md`.
 
 ## Slice board
 
@@ -105,7 +125,7 @@ S02 (branch `slice/S02-ram-rom-and-address-bus`): `crates/rb65-core/src/bus/mod.
 | S00 | Foundation and local verification | COMPLETE | Toolchain verified; ADR-0001/0002 accepted; baseline commit 0d99d74. |
 | S01 | Deterministic machine heartbeat | COMPLETE | Deterministic step counter with exceed-overflow latch; runner demo + gate green. |
 | S02 | RAM, ROM, and address bus | COMPLETE | `Bus` with RAM/ROM decode, silent-ignore ROM writes (ADR-0004), boundary + round-trip tests, runner diagnostic. |
-| S03 | Reset vector to one UART byte | READY | Execute a minimal ROM through emulated CPU and serial hardware. |
+| S03 | Reset vector to one UART byte | IN_PROGRESS | Execute a minimal ROM through emulated CPU and serial hardware. |
 | S04 | ROM banner loop | NOT_STARTED | Add indexed load and branch behavior to print a string. |
 | S05 | Stack and subroutines | NOT_STARTED | Use JSR/RTS and a reusable ROM print routine. |
 | S06 | ALU and flags checksum demo | NOT_STARTED | Implement arithmetic/flags and run a visible checksum ROM. |
